@@ -1,0 +1,9 @@
+# Never commit proprietary BMW SDK files or build outputs
+oap-sdk/
+dist/
+preview*/
+__pycache__/
+*.pyc
+*.tgz
+*.mgu
+.DS_Store
