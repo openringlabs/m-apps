@@ -1,0 +1,74 @@
+{
+  "id": "gear_overlay",
+  "title": "Center Gear Overlay",
+  "description": "Draws a standalone transparent gear badge in the center of the standard iDrive 7 instrument cluster via cluster-render (without replacing BMW gauges)",
+  "version": "1.0.0",
+  "vendor": "openringlabs",
+  "loggingId": "OAG1",
+  "maxDiskUsage": 20971520,
+  "iconGlyph": "gear",
+  "mguHmi": ["ID7"],
+  "requires": { "idrive7-renderd": "2.1.18", "mgu-inputgate": "1.1.0" },
+  "signals": {
+    "de.bmw.infotainment.vehicle.CDS": {
+      "statusEngineSpeed2": "rs"
+    },
+    "de.bmw.infotainment.vehicle.Vehicle2": {
+      "statusCarSpeed2": "rs"
+    },
+    "de.bmw.infrastructure.VehicleInformation": {
+      "statusGearboxDrive": "s",
+      "DataPowerTrain2": "s"
+    },
+    "de.bmw.infrastructure.VehicleCondition": {
+      "_optional": "switch-off guard so cluster layers drop before sleep",
+      "VehicleCondition": "s"
+    },
+    "de.bmw.infotainment.drivingexcitement.FES": {
+      "_optional": "drive mode label (Comfort / Sport / Eco Pro)",
+      "statusSwitchDriveDynamicSport2": "rs",
+      "statusFESVehicleDynamicSwitchHMI": "rs"
+    },
+    "de.bmw.infotainment.misc.MDrive": {
+      "_optional": "S or M gearbox mode tag",
+      "dataDisplayGearbox": "s"
+    }
+  },
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "title": "Center Gear Overlay",
+      "buttons": [
+        ["BTN_ACTION", "Toggle Overlay"],
+        ["BTN_SETTINGS", "Settings"]
+      ]
+    }
+  ],
+  "settings": [
+    {"key": "overlayEnabled", "label": "Show gear overlay on cluster", "type": "bool", "default": true},
+    {"key": "layerClass", "label": "Cluster layer class", "type": "choice", "default": "overlay",
+     "options": [["overlay", "overlay (float on OEM cluster)"], ["content", "content (cluster slot)"]]},
+    {"key": "offsetX", "label": "Horizontal offset from center (960 px)", "type": "number", "unit": "px", "default": 0,
+     "steps": [-300, -240, -180, -120, -80, -40, -20, 0, 20, 40, 80, 120, 180, 240, 300]},
+    {"key": "offsetY", "label": "Vertical offset from center (360 px)", "type": "number", "unit": "px", "default": 0,
+     "steps": [-200, -160, -120, -80, -40, -20, 0, 20, 40, 80, 120, 160, 200]},
+    {"key": "scalePct", "label": "Overlay size", "type": "choice", "default": "100",
+     "options": [["75", "75% (150 px)"], ["100", "100% (200 px)"], ["125", "125% (250 px)"], ["150", "150% (300 px)"]]},
+    {"key": "bgStyle", "label": "Background style", "type": "choice", "default": "pill",
+     "options": [["none", "Transparent only"], ["pill", "Dark glass pill"], ["ring", "Outlined badge"]]},
+    {"key": "showWhen", "label": "When to display", "type": "choice", "default": "all",
+     "options": [["all", "Always (P/R/N/D/1-8)"], ["drive", "Drive / Sport / Reverse only"], ["moving", "While moving (> 2 km/h)"]]},
+    {"key": "colorScheme", "label": "Digit colour", "type": "choice", "default": "bmw_blue",
+     "options": [["bmw_blue", "BMW Blue"], ["white", "Crisp White"], ["m_red", "M Red"], ["amber", "Classic Amber"]]},
+    {"key": "redline", "label": "Shift highlight (rpm)", "type": "choice", "default": "6500",
+     "options": [["5500", "5500 rpm"], ["6000", "6000 rpm"], ["6500", "6500 rpm"], ["7000", "7000 rpm"]]},
+    {"key": "showSub", "label": "Show stage / mode label", "type": "bool", "default": true},
+    {"key": "theme", "label": "Control screen theme", "type": "choice", "default": "m_tricolour",
+     "options": [["m_tricolour", "M Tricolour"], ["m_red", "M Red"], ["ice", "Ice White"], ["amber", "Night Amber"]]},
+    {"key": "layout", "label": "Control screen layout", "type": "choice", "default": "full",
+     "options": [["full", "Full screen"], ["standard", "Standard"]]},
+    {"key": "demo", "label": "Demo data", "type": "choice", "default": "auto",
+     "options": [["auto", "Auto (when parked / no car)"], ["on", "Always on"], ["off", "Off"]]}
+  ]
+}
