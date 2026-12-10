@@ -60,7 +60,7 @@ mgu.run({
                 offsetX: settings.get('offsetX') === undefined ? 0 : (Number(settings.get('offsetX')) || 0),
                 offsetY: settings.get('offsetY') === undefined ? -170 : Number(settings.get('offsetY')),
                 scalePct: settings.get('scalePct') || '100',
-                bgStyle: settings.get('bgStyle') || 'pill',
+                bgStyle: settings.get('bgStyle') || 'none',
                 showWhen: settings.get('showWhen') || 'all',
                 colorScheme: settings.get('colorScheme') || 'white',
                 redline: Number(settings.get('redline')) || 6500,
@@ -154,7 +154,7 @@ mgu.run({
                 G.button(cv, t, px + 263, byRow, 80, 44, 'X +', () => nudge('offsetX', 20, X_STEPS), { key: 'xinc' });
                 G.button(cv, t, px + 353, byRow, 80, 44, 'Y -', () => nudge('offsetY', -20, Y_STEPS), { key: 'ydec' });
                 G.button(cv, t, px + 441, byRow, 80, 44, 'Y +', () => nudge('offsetY', 20, Y_STEPS), { key: 'yinc' });
-                G.button(cv, t, px + 531, byRow, 189, 44, 'BG: ' + cfg.bgStyle.toUpperCase(), () => cycle('bgStyle', ['pill', 'ring', 'none']));
+                G.button(cv, t, px + 531, byRow, 189, 44, 'BG: ' + cfg.bgStyle.toUpperCase(), () => cycle('bgStyle', ['none', 'pill', 'ring']));
             } else {
                 cv.text('Use Toggle Overlay / Settings buttons to adjust', px, byRow + 28, 19, t.dim);
             }
@@ -200,7 +200,7 @@ mgu.run({
 
         process.on('exit', () => { overlay.stop(); });
         ctx.loop('MAIN', 10, render);
-        log.info('Center Gear Overlay v1.0.1 started');
+        log.info('Center Gear Overlay v1.0.2 started');
         render().catch((e) => log.warn('render: ' + e));
     },
 });

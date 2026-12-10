@@ -94,7 +94,7 @@ function renderGearCanvas(Canvas, withAlpha, w, h, disp, cfg) {
     const pal = PALETTES[cfg.colorScheme] || PALETTES.white;
     const fg = disp.hot ? '#ef4444' : disp.shiftWarn ? '#f59e0b' : pal.fg;
     const subCol = disp.hot ? '#fecaca' : pal.sub;
-    const bgStyle = cfg.bgStyle || 'pill';
+    const bgStyle = cfg.bgStyle || 'none';
     const pad = Math.max(4, Math.round(w * 0.04));
     const bw = w - pad * 2;
     const bh = h - pad * 2;

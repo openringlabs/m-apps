@@ -40,11 +40,12 @@ function testFormatGearDisplay() {
 }
 
 function testRenderCanvasPixels() {
-    const disp = formatGearDisplay({ stage: 'D', gear: 5, speed: 80, rpm: 3200 }, { bgStyle: 'none' });
-    const cv = renderGearCanvas(Canvas, withAlpha, 140, 140, disp, { bgStyle: 'none', colorScheme: 'white', showSub: true });
+    const disp = formatGearDisplay({ stage: 'D', gear: 5, speed: 80, rpm: 3200 }, {});
+    const cv = renderGearCanvas(Canvas, withAlpha, 140, 140, disp, { colorScheme: 'white', showSub: true });
     assert.strictEqual(cv.d.length, 140 * 140 * 4);
-    // Top-left corner pixel must be completely transparent
+    // Top-left corner and outer edge pixel must remain completely transparent (default bgStyle: 'none')
     assert.strictEqual(cv.d[3], 0);
+    assert.strictEqual(cv.d[(10 * 140 + 10) * 4 + 3], 0);
     // Must contain non-transparent rendered pixels in the center
     let nonZeroAlpha = 0;
     for (let i = 3; i < cv.d.length; i += 4) {
