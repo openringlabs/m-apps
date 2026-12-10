@@ -57,12 +57,12 @@ mgu.run({
             return {
                 overlayEnabled: settings.get('overlayEnabled') !== false,
                 layerClass: settings.get('layerClass') || 'overlay',
-                offsetX: Number(settings.get('offsetX')) || 0,
-                offsetY: Number(settings.get('offsetY')) || 0,
+                offsetX: settings.get('offsetX') === undefined ? 0 : (Number(settings.get('offsetX')) || 0),
+                offsetY: settings.get('offsetY') === undefined ? -170 : Number(settings.get('offsetY')),
                 scalePct: settings.get('scalePct') || '100',
                 bgStyle: settings.get('bgStyle') || 'pill',
                 showWhen: settings.get('showWhen') || 'all',
-                colorScheme: settings.get('colorScheme') || 'bmw_blue',
+                colorScheme: settings.get('colorScheme') || 'white',
                 redline: Number(settings.get('redline')) || 6500,
                 showSub: settings.get('showSub') !== false,
             };
@@ -101,7 +101,7 @@ mgu.run({
         }
 
         const X_STEPS = [-300, -240, -180, -120, -80, -40, -20, 0, 20, 40, 80, 120, 180, 240, 300];
-        const Y_STEPS = [-200, -160, -120, -80, -40, -20, 0, 20, 40, 80, 120, 160, 200];
+        const Y_STEPS = [-260, -240, -220, -200, -190, -170, -150, -120, -80, -40, 0, 40, 80, 120, 160, 200];
 
         async function render() {
             const { d, cfg, res } = tickOverlay();
@@ -180,7 +180,7 @@ mgu.run({
                 const r2 = top + panelH - 58;
                 G.button(cv, t, 848, r2, 220, 44, 'Class: ' + cfg.layerClass, () => cycle('layerClass', ['overlay', 'content']));
                 G.button(cv, t, 1080, r2, 210, 44, 'Size: ' + cfg.scalePct + '%', () => cycle('scalePct', ['75', '100', '125', '150']));
-                G.button(cv, t, 1302, r2, 250, 44, 'Colour: ' + cfg.colorScheme, () => cycle('colorScheme', ['bmw_blue', 'white', 'm_red', 'amber']));
+                G.button(cv, t, 1302, r2, 250, 44, 'Colour: ' + cfg.colorScheme, () => cycle('colorScheme', ['white', 'bmw_blue', 'm_red', 'amber']));
             }
 
             const badges = [];
@@ -200,7 +200,7 @@ mgu.run({
 
         process.on('exit', () => { overlay.stop(); });
         ctx.loop('MAIN', 10, render);
-        log.info('Center Gear Overlay v1.0.0 started');
+        log.info('Center Gear Overlay v1.0.1 started');
         render().catch((e) => log.warn('render: ' + e));
     },
 });

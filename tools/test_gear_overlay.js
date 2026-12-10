@@ -11,13 +11,13 @@ const {
 
 function testComputeRect() {
     const def = computeRect({});
-    assert.deepStrictEqual(def, { x: 860, y: 260, w: 200, h: 200 });
+    assert.deepStrictEqual(def, { x: 890, y: 120, w: 140, h: 140 });
 
     const scaled = computeRect({ scalePct: '150', offsetX: 40, offsetY: -20 });
-    assert.deepStrictEqual(scaled, { x: 850, y: 190, w: 300, h: 300 });
+    assert.deepStrictEqual(scaled, { x: 895, y: 235, w: 210, h: 210 });
 
     const clamped = computeRect({ offsetX: 5000, offsetY: -5000, scalePct: '100' });
-    assert.deepStrictEqual(clamped, { x: 1720, y: 0, w: 200, h: 200 });
+    assert.deepStrictEqual(clamped, { x: 1780, y: 0, w: 140, h: 140 });
 }
 
 function testFormatGearDisplay() {
@@ -41,8 +41,8 @@ function testFormatGearDisplay() {
 
 function testRenderCanvasPixels() {
     const disp = formatGearDisplay({ stage: 'D', gear: 5, speed: 80, rpm: 3200 }, { bgStyle: 'none' });
-    const cv = renderGearCanvas(Canvas, withAlpha, 200, 200, disp, { bgStyle: 'none', colorScheme: 'bmw_blue', showSub: true });
-    assert.strictEqual(cv.d.length, 200 * 200 * 4);
+    const cv = renderGearCanvas(Canvas, withAlpha, 140, 140, disp, { bgStyle: 'none', colorScheme: 'white', showSub: true });
+    assert.strictEqual(cv.d.length, 140 * 140 * 4);
     // Top-left corner pixel must be completely transparent
     assert.strictEqual(cv.d[3], 0);
     // Must contain non-transparent rendered pixels in the center

@@ -7,12 +7,13 @@ const CLUSTER_W = 1920;
 const CLUSTER_H = 720;
 const CENTER_X = 960;
 const CENTER_Y = 360;
-const BASE_SIZE = 200;
+const DEFAULT_OFFSET_Y = -170;
+const BASE_SIZE = 140;
 const SOCKET_PATH = '/dev/shm/cluster-render/render.sock';
 
 const PALETTES = {
+    white: { fg: '#ffffff', sub: '#e2e8f0', border: '#e2e8f0' },
     bmw_blue: { fg: '#38bdf8', sub: '#cbd5e1', border: '#38bdf8' },
-    white: { fg: '#f8fafc', sub: '#94a3b8', border: '#cbd5e1' },
     m_red: { fg: '#f43f5e', sub: '#fda4af', border: '#e11d48' },
     amber: { fg: '#fb923c', sub: '#fed7aa', border: '#f97316' },
 };
@@ -31,8 +32,8 @@ function isNum(v) {
 function computeRect(cfg) {
     const pct = clamp(Number(cfg.scalePct) || 100, 50, 200);
     const size = Math.round((BASE_SIZE * pct) / 100);
-    const ox = Number(cfg.offsetX) || 0;
-    const oy = Number(cfg.offsetY) || 0;
+    const ox = cfg.offsetX === undefined ? 0 : (Number(cfg.offsetX) || 0);
+    const oy = cfg.offsetY === undefined ? DEFAULT_OFFSET_Y : (Number(cfg.offsetY) || 0);
     const x = clamp(Math.round(CENTER_X + ox - size / 2), 0, CLUSTER_W - size);
     const y = clamp(Math.round(CENTER_Y + oy - size / 2), 0, CLUSTER_H - size);
     return { x, y, w: size, h: size };
@@ -90,39 +91,39 @@ function renderGearCanvas(Canvas, withAlpha, w, h, disp, cfg) {
     cv.clear([0, 0, 0, 0]);
     if (!disp.visible) return cv;
 
-    const pal = PALETTES[cfg.colorScheme] || PALETTES.bmw_blue;
+    const pal = PALETTES[cfg.colorScheme] || PALETTES.white;
     const fg = disp.hot ? '#ef4444' : disp.shiftWarn ? '#f59e0b' : pal.fg;
     const subCol = disp.hot ? '#fecaca' : pal.sub;
     const bgStyle = cfg.bgStyle || 'pill';
     const pad = Math.max(4, Math.round(w * 0.04));
     const bw = w - pad * 2;
     const bh = h - pad * 2;
-    const rad = Math.round(bw * 0.18);
+    const rad = Math.round(bw * 0.2);
 
     if (bgStyle === 'pill') {
         cv.roundRect(pad, pad, bw, bh, rad, [8, 12, 20, 175]);
         cv.strokeRoundRect(pad, pad, bw, bh, rad, Math.max(2, Math.round(w * 0.015)),
-            withAlpha(disp.hot ? '#ef4444' : pal.border, 0.55));
+            withAlpha(disp.hot ? '#ef4444' : pal.border, 0.45));
     } else if (bgStyle === 'ring') {
         cv.roundRect(pad, pad, bw, bh, rad, [6, 10, 16, 95]);
         cv.strokeRoundRect(pad, pad, bw, bh, rad, Math.max(3, Math.round(w * 0.025)),
-            withAlpha(disp.hot ? '#ef4444' : pal.border, 0.9));
+            withAlpha(disp.hot ? '#ef4444' : pal.border, 0.85));
     }
 
     const hasSub = !!disp.sub;
-    const gearSize = Math.round(w * (hasSub ? 0.52 : 0.60));
-    const gearY = Math.round(h * (hasSub ? 0.58 : 0.69));
+    const gearSize = Math.round(w * (hasSub ? 0.54 : 0.62));
+    const gearY = Math.round(h * (hasSub ? 0.60 : 0.70));
     // Subtle dark drop shadow behind text so "Transparent only" stays legible over bright backgrounds
     if (bgStyle === 'none') {
-        cv.text(disp.label, Math.round(w / 2) + 2, gearY + 2, gearSize, [0, 0, 0, 190], { align: 'center', font: 'gear' });
+        cv.text(disp.label, Math.round(w / 2) + 2, gearY + 2, gearSize, [0, 0, 0, 200], { align: 'center', font: 'gear' });
     }
     cv.text(disp.label, Math.round(w / 2), gearY, gearSize, fg, { align: 'center', font: 'gear' });
 
     if (hasSub) {
-        const subSize = Math.max(14, Math.round(w * 0.12));
-        const subY = Math.round(h * 0.84);
+        const subSize = Math.max(13, Math.round(w * 0.13));
+        const subY = Math.round(h * 0.85);
         if (bgStyle === 'none') {
-            cv.text(disp.sub, Math.round(w / 2) + 1, subY + 1, subSize, [0, 0, 0, 190], { align: 'center', font: 'bold', spacing: 1 });
+            cv.text(disp.sub, Math.round(w / 2) + 1, subY + 1, subSize, [0, 0, 0, 200], { align: 'center', font: 'bold', spacing: 1 });
         }
         cv.text(disp.sub, Math.round(w / 2), subY, subSize, subCol, { align: 'center', font: 'bold', spacing: 1 });
     }
