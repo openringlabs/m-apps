@@ -83,13 +83,8 @@ function formatGearDisplay(data, cfg) {
     return { label, sub, visible, hot, shiftWarn };
 }
 
-/**
- * Render the gear badge into a Canvas (used both for cluster RGBA upload and preview card).
- */
-function renderGearCanvas(Canvas, withAlpha, w, h, disp, cfg) {
-    const cv = new Canvas(w, h);
-    cv.clear([0, 0, 0, 0]);
-    if (!disp.visible) return cv;
+function drawGearBadge(cv, withAlpha, w, h, disp, cfg) {
+    if (!disp || !disp.visible) return;
 
     const pal = PALETTES[cfg.colorScheme] || PALETTES.white;
     const fg = disp.hot ? '#ef4444' : disp.shiftWarn ? '#f59e0b' : pal.fg;
@@ -127,6 +122,15 @@ function renderGearCanvas(Canvas, withAlpha, w, h, disp, cfg) {
         }
         cv.text(disp.sub, Math.round(w / 2), subY, subSize, subCol, { align: 'center', font: 'bold', spacing: 1 });
     }
+}
+
+/**
+ * Render the gear badge into a Canvas (used for cluster RGBA upload).
+ */
+function renderGearCanvas(Canvas, withAlpha, w, h, disp, cfg) {
+    const cv = new Canvas(w, h);
+    cv.clear([0, 0, 0, 0]);
+    drawGearBadge(cv, withAlpha, w, h, disp, cfg);
     return cv;
 }
 
@@ -313,6 +317,7 @@ module.exports = {
     CENTER_Y,
     computeRect,
     formatGearDisplay,
+    drawGearBadge,
     renderGearCanvas,
     ClusterGearOverlay,
 };

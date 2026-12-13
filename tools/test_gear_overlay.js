@@ -2,9 +2,12 @@
 const assert = require('assert');
 const EventEmitter = require('events');
 const { Canvas, withAlpha } = require('../kit/runtime/canvas');
+const { Recorder } = require('../kit/runtime/record');
+const G = require('../kit/runtime/gauges');
 const {
     computeRect,
     formatGearDisplay,
+    drawGearBadge,
     renderGearCanvas,
     ClusterGearOverlay,
 } = require('../apps/gear_overlay/overlay');
@@ -108,8 +111,19 @@ function testOverlayStateMachine() {
     assert.strictEqual(calls.closes, 1);
 }
 
+function testRecorderLayerBlit() {
+    const disp = formatGearDisplay({ stage: 'D', gear: 6, speed: 110, rpm: 3500 }, {});
+    const rec = new Recorder(1600, 520, { textScale: 1 });
+    const badgeLayer = G.layer('test-gear-6', 52, 52, (c) => {
+        drawGearBadge(c, withAlpha, 52, 52, disp, { bgStyle: 'none', colorScheme: 'white' });
+    }, rec.textScale);
+    rec.blit(badgeLayer, 100, 120);
+    assert.ok(rec.layersUsed && rec.layersUsed.has(badgeLayer.layerId), 'Expected Recorder.blit to accept G.layer badge');
+}
+
 testComputeRect();
 testFormatGearDisplay();
 testRenderCanvasPixels();
 testOverlayStateMachine();
+testRecorderLayerBlit();
 console.log('PASS: gear_overlay unit tests');
