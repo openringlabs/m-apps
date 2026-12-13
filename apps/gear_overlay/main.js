@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Center Gear Overlay v1.0.3 - Draws a standalone transparent gear indicator in the middle of BMW's standard iDrive 7 cluster.
+ * Center Gear Overlay v1.0.4 - Draws a standalone transparent gear indicator in the middle of BMW's standard iDrive 7 cluster.
  */
 const mgu = require('./kit/mgu');
 const G = require('./kit/gauges');
@@ -63,7 +63,7 @@ function createOverlayService(ctx) {
             showWhen: settings.get('showWhen') || 'all',
             colorScheme: settings.get('colorScheme') || 'white',
             redline: Number(settings.get('redline')) || 6500,
-            showSub: settings.get('showSub') !== false,
+            showSub: settings.get('showSub') === true,
         };
     }
 
@@ -92,7 +92,7 @@ function createOverlayService(ctx) {
 mgu.run({
     async background(ctx) {
         const svc = createOverlayService(ctx);
-        ctx.log.info('Center Gear Overlay v1.0.3 background active');
+        ctx.log.info('Center Gear Overlay v1.0.4 background active');
         return svc;
     },
     async start(ctx) {

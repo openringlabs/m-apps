@@ -26,9 +26,13 @@ function testComputeRect() {
 function testFormatGearDisplay() {
     const d1 = formatGearDisplay({ stage: 'D', gear: 4, speed: 60, rpm: 2800, gearboxMode: 'S' }, {});
     assert.strictEqual(d1.label, '4');
-    assert.strictEqual(d1.sub, 'S4');
+    assert.strictEqual(d1.sub, '');
     assert.strictEqual(d1.visible, true);
     assert.strictEqual(d1.hot, false);
+
+    const dSub = formatGearDisplay({ stage: 'D', gear: 4, speed: 60, rpm: 2800, gearboxMode: 'S' }, { showSub: true });
+    assert.strictEqual(dSub.label, '4');
+    assert.strictEqual(dSub.sub, 'S4');
 
     const park = formatGearDisplay({ stage: 'P', gear: 0, speed: 0, rpm: 650 }, { showWhen: 'drive' });
     assert.strictEqual(park.label, 'P');

@@ -62,7 +62,7 @@ function formatGearDisplay(data, cfg) {
     }
 
     let sub = '';
-    if (cfg.showSub !== false) {
+    if (cfg.showSub === true) {
         if (stage === 'P') sub = 'PARK';
         else if (stage === 'R') sub = 'REV';
         else if (stage === 'N') sub = 'NEUTRAL';
