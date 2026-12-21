@@ -1,0 +1,18 @@
+[Unit]
+Description=BMW MGU USB Bluetooth Bridge (Wireless Android Auto + HFP Call Audio)
+RequiresMountsFor=/var/opt
+After=local-fs.target aapd.service
+
+[Service]
+Slice=standard.slice
+# Defaults read -name, -ssid, -psk from /var/lib/connman/settings and -bssid from p2p-wlan0-0 automatically.
+# Pass -name, -ssid, -psk, and/or -bssid explicitly if you need to override auto-discovery.
+# Add -v (-log-level=debug) or -log-level=trace temporarily when debugging protocol/packet traffic.
+ExecStart=/var/opt/mgu-bt-bridge/current/mgu-bt-bridge -python /var/opt/mgu-python/current/bin/python3
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

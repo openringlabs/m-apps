@@ -45,6 +45,16 @@ Standalone transparent gear indicator positioned at **center top** (`x=890, y=12
 
 ---
 
+## Included Tools
+
+### `mgu-bt-bridge` — **MGU BT Bridge** (`v1.99.1`, iDrive 7)
+
+Userspace USB Bluetooth Classic stack (`CSR8510` / `RTL8761B` / `RTL8761BU`) for [mgu-bt-bridge](https://github.com/openringlabs/mgu-bt-bridge), restoring Wireless Android Auto handoff, full-duplex wideband HFP call audio (`mSBC 16 kHz`), steering-wheel phone button handling, PWF/key-fob AA gating, in-process USB adapter hot-replug waiting, and sentinel USB log export.
+- **Requires:** [`mgu-python`](https://github.com/robertnisipeanu/idrive-apps) (`1.0.3+`, resolved automatically by `mgu-store`).
+- **Realtek RTL8761B/BU adapters:** Place `rtl8761bu_fw.bin` or `rtl8761b_mp_chip_bt40_fw_asic_rom_patch_new.dat` in `/var/opt/mgu-bt-bridge/` (`CSR8510` dongles need no extra file). Paired keys persist in `/var/opt/mgu-bt-bridge/link_keys.json` across OTA upgrades.
+
+---
+
 ## Local Development / Preview
 
 Render offline PNG previews on a PC without BMW's SDK, or run unit tests:
