@@ -1,7 +1,7 @@
 {
   "id": "mgu-bt-bridge",
   "kind": "tool",
-  "version": "1.99.1",
+  "version": "2.0.1",
   "title": "MGU BT Bridge",
   "description": "USB Bluetooth Classic bridge for Wireless Android Auto handshake, HFP wideband call audio (mSBC), and steering-wheel/PWF integration on iDrive 7 MGU",
   "optional": true,

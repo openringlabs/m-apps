@@ -1,8 +1,10 @@
 'use strict';
 /**
- * overlay.js - Standalone transparent center gear overlay for cluster-render (1920x720 panel).
- * Pure Node 8 compatible. Does not cover BMW's standard instrument cluster unless requested.
+ * overlay.js - Standalone transparent center gear overlay + optional right-hand BC card
+ * for cluster-render (1920x720 panel). Pure Node 8 compatible.
  */
+const { computeBCRect, buildBCCardModel, renderBCCardCanvas } = require('./bc');
+
 const CLUSTER_W = 1920;
 const CLUSTER_H = 720;
 const CENTER_X = 960;
@@ -145,6 +147,9 @@ class ClusterGearOverlay {
         this.layerRef = 0;
         this.layerSpecKey = '';
         this.lastDrawKey = '';
+        this.bcLayerRef = 0;
+        this.bcLayerSpecKey = '';
+        this.lastBcDrawKey = '';
         this.stoppedByPanic = false;
         this.seenCondition = false;
         this.lastCondition = undefined;
@@ -154,8 +159,11 @@ class ClusterGearOverlay {
             targetState: '-',
             holder: '-',
             layerState: '-',
+            bcLayerState: '-',
+            bcCard: '-',
             reason: '',
             rect: computeRect({}),
+            bcRect: computeBCRect({}),
             guard: 'active',
         };
     }
@@ -201,11 +209,13 @@ class ClusterGearOverlay {
             this.status.conn = 'ready (' + (cr.backend || 'cr') + ')';
             this.status.reason = '';
             this.lastDrawKey = '';
+            this.lastBcDrawKey = '';
             this.log.info('cluster-render ready: backend=' + cr.backend + ' targets=' + cr.targets);
         });
         cr.on('disconnected', () => {
             this.status.conn = 'reconnecting';
             this.status.layerState = '-';
+            this.status.bcLayerState = '-';
         });
         cr.on('target', (target, state, holder, reason) => {
             if (target === 'panel') {
@@ -218,6 +228,9 @@ class ClusterGearOverlay {
             if (ref === this.layerRef) {
                 this.status.layerState = state || '-';
                 if (reason) this.status.reason = reason;
+            } else if (ref === this.bcLayerRef) {
+                this.status.bcLayerState = state || '-';
+                if (reason) this.status.reason = reason;
             }
         });
         cr.on('refused', (op, ref, reason) => {
@@ -227,7 +240,7 @@ class ClusterGearOverlay {
         cr.connect();
     }
 
-    _dropLayer() {
+    _dropGearLayer() {
         if (this.cr && this.layerRef) {
             try { this.cr.drop(this.layerRef); } catch (e) {}
             this.layerRef = 0;
@@ -237,9 +250,60 @@ class ClusterGearOverlay {
         }
     }
 
-    update(data, cfg) {
+    _dropBcLayer(stateText) {
+        if (this.cr && this.bcLayerRef) {
+            try { this.cr.drop(this.bcLayerRef); } catch (e) {}
+            this.bcLayerRef = 0;
+            this.bcLayerSpecKey = '';
+            this.lastBcDrawKey = '';
+        }
+        this.status.bcLayerState = stateText || 'dropped';
+    }
+
+    _dropLayer() {
+        this._dropGearLayer();
+        this._dropBcLayer('dropped');
+    }
+
+    _syncImageLayer(state, rect, klass, z, drawKey, renderFn, logTag) {
+        const specKey = [rect.x, rect.y, rect.w, rect.h, klass, z].join(':');
+        if (specKey !== state.specKey) {
+            if (this.cr && state.ref) {
+                try { this.cr.drop(state.ref); } catch (e) {}
+            }
+            state.ref = this.cr.image({
+                target: 'panel',
+                klass,
+                z,
+                x: rect.x,
+                y: rect.y,
+                w: rect.w,
+                h: rect.h,
+                iw: rect.w,
+                ih: rect.h,
+                visible: true,
+            });
+            state.specKey = specKey;
+            state.drawKey = '';
+            this.log.info(logTag + ' #' + state.ref + ' ' + klass + ' z=' + z + ' at ' + rect.x + ',' + rect.y + ' ' + rect.w + 'x' + rect.h);
+        }
+        const fullKey = specKey + '|' + drawKey;
+        if (fullKey !== state.drawKey && state.ref) {
+            state.drawKey = fullKey;
+            const cv = renderFn();
+            this.cr.set(state.ref, { visible: true });
+            this.cr.pixels(state.ref, null, Buffer.from(cv.d));
+        }
+    }
+
+    update(data, cfg, sigState, nowMs) {
         const rect = computeRect(cfg);
+        const bcRect = computeBCRect(cfg);
+        const disp = formatGearDisplay(data, cfg);
+        const bcCard = buildBCCardModel(data, sigState, cfg, nowMs);
         this.status.rect = rect;
+        this.status.bcRect = bcRect;
+        this.status.bcCard = cfg.bcEnabled === false ? 'off' : bcCard.id;
 
         if (!cfg.overlayEnabled || this.stoppedByPanic || this.shouldDrop()) {
             this._dropLayer();
@@ -251,54 +315,40 @@ class ClusterGearOverlay {
                     this.status.conn = 'off';
                 }
             }
-            return { rect, disp: formatGearDisplay(data, cfg) };
+            return { rect, disp, bcRect, bcCard };
         }
 
-        const disp = formatGearDisplay(data, cfg);
         this._ensureClient();
+        const klass = cfg.layerClass === 'content' ? 'content' : 'overlay';
 
         if (!disp.visible) {
             if (this.layerRef && this.cr) {
                 this.cr.set(this.layerRef, { visible: false });
                 this.status.layerState = 'hidden (filter)';
             }
-            return { rect, disp };
+        } else if (!this.shouldHold() || this.layerRef) {
+            const gState = { ref: this.layerRef, specKey: this.layerSpecKey, drawKey: this.lastDrawKey };
+            const gDrawKey = [disp.label, disp.sub, disp.hot, disp.shiftWarn, cfg.bgStyle, cfg.colorScheme].join('|');
+            this._syncImageLayer(gState, rect, klass, 20, gDrawKey,
+                () => renderGearCanvas(this.Canvas, this.withAlpha, rect.w, rect.h, disp, cfg), 'overlay layer');
+            this.layerRef = gState.ref;
+            this.layerSpecKey = gState.specKey;
+            this.lastDrawKey = gState.drawKey;
         }
 
-        if (this.shouldHold() && !this.layerRef) {
-            return { rect, disp };
+        if (cfg.bcEnabled === false || !bcCard.visible) {
+            this._dropBcLayer(cfg.bcEnabled === false ? 'disabled' : 'blank (calm)');
+        } else if (!this.shouldHold() || this.bcLayerRef) {
+            const bState = { ref: this.bcLayerRef, specKey: this.bcLayerSpecKey, drawKey: this.lastBcDrawKey };
+            const bDrawKey = [bcCard.drawSig, cfg.bcStyle || 'borderless'].join('|');
+            this._syncImageLayer(bState, bcRect, klass, 19, bDrawKey,
+                () => renderBCCardCanvas(this.Canvas, this.withAlpha, bcRect.w, bcRect.h, bcCard, cfg), 'bc layer');
+            this.bcLayerRef = bState.ref;
+            this.bcLayerSpecKey = bState.specKey;
+            this.lastBcDrawKey = bState.drawKey;
         }
 
-        const klass = cfg.layerClass === 'content' ? 'content' : 'overlay';
-        const specKey = [rect.x, rect.y, rect.w, rect.h, klass].join(':');
-        if (specKey !== this.layerSpecKey) {
-            this._dropLayer();
-            this.layerRef = this.cr.image({
-                target: 'panel',
-                klass,
-                z: 20,
-                x: rect.x,
-                y: rect.y,
-                w: rect.w,
-                h: rect.h,
-                iw: rect.w,
-                ih: rect.h,
-                visible: true,
-            });
-            this.layerSpecKey = specKey;
-            this.lastDrawKey = '';
-            this.log.info('overlay layer #' + this.layerRef + ' ' + klass + ' at ' + rect.x + ',' + rect.y + ' ' + rect.w + 'x' + rect.h);
-        }
-
-        const drawKey = [specKey, disp.label, disp.sub, disp.hot, disp.shiftWarn, cfg.bgStyle, cfg.colorScheme].join('|');
-        if (drawKey !== this.lastDrawKey && this.layerRef) {
-            this.lastDrawKey = drawKey;
-            const cv = renderGearCanvas(this.Canvas, this.withAlpha, rect.w, rect.h, disp, cfg);
-            this.cr.set(this.layerRef, { visible: true });
-            this.cr.pixels(this.layerRef, null, Buffer.from(cv.d));
-        }
-
-        return { rect, disp };
+        return { rect, disp, bcRect, bcCard };
     }
 
     stop() {
