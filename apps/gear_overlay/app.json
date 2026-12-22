@@ -1,8 +1,8 @@
 {
   "id": "gear_overlay",
   "title": "Center Gear Overlay",
-  "description": "Draws a standalone center gear badge and customizable right-hand BC card deck (Now Playing, BC1, BC2, M-Sport Vitals, Dynamics) on the iDrive 7 cluster",
-  "version": "1.1.0",
+  "description": "Draws a standalone transparent gear badge in the center of the standard iDrive 7 instrument cluster via cluster-render (without replacing BMW gauges)",
+  "version": "1.1.1",
   "vendor": "openringlabs",
   "autostart": true,
   "loggingId": "OAG1",
@@ -12,13 +12,7 @@
   "requires": { "idrive7-renderd": "2.1.18", "mgu-inputgate": "1.1.0" },
   "signals": {
     "de.bmw.infotainment.vehicle.CDS": {
-      "statusEngineSpeed2": "rs",
-      "statusEngineTemperature": "rs"
-    },
-    "de.bmw.infotainment.vehicle.CDS2": {
-      "_optional": "longitudinal and lateral G for Dynamics card",
-      "statusLongitudinalAccelerationMassCenter": "rs",
-      "statusLateralAccelerationMassCenter": "rs"
+      "statusEngineSpeed2": "rs"
     },
     "de.bmw.infotainment.vehicle.Vehicle2": {
       "statusCarSpeed2": "rs"
@@ -32,38 +26,13 @@
       "VehicleCondition": "s"
     },
     "de.bmw.infotainment.drivingexcitement.FES": {
-      "_optional": "drive mode, live power and torque for Vitals & Dynamics cards",
+      "_optional": "drive mode label (Comfort / Sport / Eco Pro)",
       "statusSwitchDriveDynamicSport2": "rs",
-      "statusFESVehicleDynamicSwitchHMI": "rs",
-      "statusActualValueTorque2": "rs",
-      "statusVehicleDynamicEngine": "rs",
-      "statusVehicleDynamicEngineMaxValue": "rs"
+      "statusFESVehicleDynamicSwitchHMI": "rs"
     },
     "de.bmw.infotainment.misc.MDrive": {
       "_optional": "S or M gearbox mode tag",
       "dataDisplayGearbox": "s"
-    },
-    "de.bmw.infotainment.KombiIF": {
-      "_optional": "BC1/BC2 fuel economy, trip data, range and fuel level",
-      "statusBordcomputerAverage": "rs",
-      "statusBordcomputerTravelData": "rs",
-      "statusRangeTankStatus": "rs",
-      "statusKombiExternalDisplay": "rs"
-    },
-    "de.bmw.infrastructure.EnvironmentalInformation": {
-      "_optional": "exterior temperature",
-      "ExteriorTemperature": "s"
-    },
-    "de.bmw.infotainment.hmi.hmimediastate.HmiMediaState": {
-      "_instances": "HMI_CID",
-      "_optional": "Now Playing track title, artist and progress",
-      "playerMetadata": "rs",
-      "trackProgress": "rs"
-    },
-    "de.bmw.infotainment.hmi.hmicontext.HMIContext": {
-      "_instances": "HMI_CID",
-      "_optional": "BC stalk widget cycling",
-      "currentICWidget": "rs"
     }
   },
   "screens": [
@@ -73,7 +42,6 @@
       "title": "Center Gear Overlay",
       "buttons": [
         ["BTN_ACTION", "Toggle Overlay"],
-        ["BTN_PAGE", "Next BC Card"],
         ["BTN_SETTINGS", "Settings"]
       ]
     }
@@ -82,49 +50,21 @@
     {"key": "overlayEnabled", "label": "Show gear overlay on cluster", "type": "bool", "default": true},
     {"key": "layerClass", "label": "Cluster layer class", "type": "choice", "default": "overlay",
      "options": [["overlay", "overlay (float on OEM cluster)"], ["content", "content (cluster slot)"]]},
-    {"key": "offsetX", "label": "Gear badge X offset (960 px)", "type": "number", "unit": "px", "default": 0,
+    {"key": "offsetX", "label": "Horizontal offset from center (960 px)", "type": "number", "unit": "px", "default": 0,
      "steps": [-300, -240, -180, -120, -80, -40, -20, 0, 20, 40, 80, 120, 180, 240, 300]},
-    {"key": "offsetY", "label": "Gear badge Y offset (360 px)", "type": "number", "unit": "px", "default": -170,
+    {"key": "offsetY", "label": "Vertical offset from center (360 px)", "type": "number", "unit": "px", "default": -170,
      "steps": [-260, -240, -220, -200, -190, -170, -150, -120, -80, -40, 0, 40, 80, 120, 160, 200]},
-    {"key": "scalePct", "label": "Gear badge size", "type": "choice", "default": "100",
+    {"key": "scalePct", "label": "Overlay size", "type": "choice", "default": "100",
      "options": [["75", "75% (105 px)"], ["100", "100% (140 px)"], ["125", "125% (175 px)"], ["150", "150% (210 px)"]]},
-    {"key": "bgStyle", "label": "Gear badge background", "type": "choice", "default": "none",
+    {"key": "bgStyle", "label": "Background style", "type": "choice", "default": "none",
      "options": [["none", "Transparent only"], ["pill", "Dark glass pill"], ["ring", "Outlined badge"]]},
-    {"key": "showWhen", "label": "When to display gear badge", "type": "choice", "default": "all",
+    {"key": "showWhen", "label": "When to display", "type": "choice", "default": "all",
      "options": [["all", "Always (P/R/N/D/1-8)"], ["drive", "Drive / Sport / Reverse only"], ["moving", "While moving (> 2 km/h)"]]},
-    {"key": "colorScheme", "label": "Gear digit colour", "type": "choice", "default": "white",
+    {"key": "colorScheme", "label": "Digit colour", "type": "choice", "default": "white",
      "options": [["white", "Crisp White"], ["bmw_blue", "BMW Blue"], ["m_red", "M Red"], ["amber", "Classic Amber"]]},
     {"key": "redline", "label": "Shift highlight (rpm)", "type": "choice", "default": "6500",
      "options": [["5500", "5500 rpm"], ["6000", "6000 rpm"], ["6500", "6500 rpm"], ["7000", "7000 rpm"]]},
     {"key": "showSub", "label": "Show stage / mode label", "type": "bool", "default": false, "reset": 1},
-
-    {"key": "bcEnabled", "label": "Show right-hand BC card", "type": "bool", "default": true},
-    {"key": "bcStyle", "label": "BC card style", "type": "choice", "default": "borderless",
-     "options": [["borderless", "OEM Borderless"], ["glass", "Glass Card"]]},
-    {"key": "bcCard", "label": "Active BC card", "type": "choice", "default": "media",
-     "options": [["media", "Now Playing"], ["bc1", "Trip Computer (BC1)"], ["bc2", "Range & Economy (BC2)"], ["sport", "M-Sport Vitals"], ["track", "Dynamics / Track"], ["blank", "Blank (Calm View)"]]},
-    {"key": "bcShowMedia", "label": "Include Now Playing in BC cycle", "type": "bool", "default": true},
-    {"key": "bcShowBc1", "label": "Include Trip Computer (BC1) in cycle", "type": "bool", "default": true},
-    {"key": "bcShowBc2", "label": "Include Range & Economy (BC2) in cycle", "type": "bool", "default": true},
-    {"key": "bcShowSport", "label": "Include M-Sport Vitals in cycle", "type": "bool", "default": true},
-    {"key": "bcShowTrack", "label": "Include Dynamics / Track in cycle", "type": "bool", "default": true},
-    {"key": "bcShowBlank", "label": "Include Blank (Calm View) in cycle", "type": "bool", "default": true},
-    {"key": "bcOffsetX", "label": "BC card X offset (default 1465 px)", "type": "number", "unit": "px", "default": 0,
-     "steps": [-160, -120, -80, -40, -20, 0, 20, 40, 80, 120]},
-    {"key": "bcOffsetY", "label": "BC card Y offset (default 310 px)", "type": "number", "unit": "px", "default": 0,
-     "steps": [-120, -80, -40, -20, 0, 20, 40, 80, 120]},
-
-    {"key": "maxPower", "label": "Peak power (hp)", "type": "choice", "default": "252",
-     "options": [["184", "184 hp"], ["252", "252 hp (Default)"], ["306", "306 hp"], ["340", "340 hp"], ["382", "382 hp"], ["450", "450 hp"], ["510", "510 hp"]]},
-    {"key": "maxTorque", "label": "Peak torque (Nm)", "type": "choice", "default": "350",
-     "options": [["300", "300 Nm"], ["350", "350 Nm (Default)"], ["400", "400 Nm"], ["500", "500 Nm"], ["650", "650 Nm"]]},
-    {"key": "tankLitres", "label": "Fuel tank capacity (L)", "type": "choice", "default": "59",
-     "options": [["40", "40 L"], ["51", "51 L"], ["59", "59 L (G20 Default)"], ["68", "68 L"], ["78", "78 L"]]},
-    {"key": "speedUnit", "label": "Speed / distance unit", "type": "choice", "default": "kmh",
-     "options": [["kmh", "km/h & km"], ["mph", "mph & mi"]]},
-    {"key": "tempUnit", "label": "Temperature unit", "type": "choice", "default": "C",
-     "options": [["C", "Celsius"], ["F", "Fahrenheit"]]},
-
     {"key": "theme", "label": "Control screen theme", "type": "choice", "default": "m_tricolour",
      "options": [["m_tricolour", "M Tricolour"], ["m_red", "M Red"], ["ice", "Ice White"], ["amber", "Night Amber"]]},
     {"key": "layout", "label": "Control screen layout", "type": "choice", "default": "full",
