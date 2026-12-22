@@ -2,7 +2,7 @@
   "id": "gear_overlay",
   "title": "Center Gear Overlay",
   "description": "Draws a standalone transparent gear badge in the center of the standard iDrive 7 instrument cluster via cluster-render (without replacing BMW gauges)",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "vendor": "openringlabs",
   "autostart": true,
   "loggingId": "OAG1",
@@ -48,6 +48,8 @@
   ],
   "settings": [
     {"key": "overlayEnabled", "label": "Show gear overlay on cluster", "type": "bool", "default": true},
+    {"key": "target", "label": "Cluster render target", "type": "choice", "default": "panel",
+     "options": [["panel", "panel (1920x720 above gauges)"], ["map", "map (1088x480 center map, keeps BC)"]]},
     {"key": "layerClass", "label": "Cluster layer class", "type": "choice", "default": "overlay",
      "options": [["overlay", "overlay (float on OEM cluster)"], ["content", "content (cluster slot)"]]},
     {"key": "offsetX", "label": "Horizontal offset from center (960 px)", "type": "number", "unit": "px", "default": 0,

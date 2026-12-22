@@ -7,6 +7,10 @@ const CLUSTER_W = 1920;
 const CLUSTER_H = 720;
 const CENTER_X = 960;
 const CENTER_Y = 360;
+const MAP_OFFSET_X = 416;
+const MAP_OFFSET_Y = 120;
+const MAP_W = 1088;
+const MAP_H = 480;
 const DEFAULT_OFFSET_Y = -170;
 const BASE_SIZE = 140;
 const SOCKET_PATH = '/dev/shm/cluster-render/render.sock';
@@ -27,16 +31,43 @@ function isNum(v) {
 }
 
 /**
- * Compute overlay bounding box on the 1920x720 cluster panel.
+ * Compute overlay bounding box in the selected target coordinate space
+ * ('panel' = 1920x720, 'map' = 1088x480 at [416, 120] on the cluster).
  */
 function computeRect(cfg) {
-    const pct = clamp(Number(cfg.scalePct) || 100, 50, 200);
+    const c = cfg || {};
+    const pct = clamp(Number(c.scalePct) || 100, 50, 200);
     const size = Math.round((BASE_SIZE * pct) / 100);
-    const ox = cfg.offsetX === undefined ? 0 : (Number(cfg.offsetX) || 0);
-    const oy = cfg.offsetY === undefined ? DEFAULT_OFFSET_Y : (Number(cfg.offsetY) || 0);
-    const x = clamp(Math.round(CENTER_X + ox - size / 2), 0, CLUSTER_W - size);
-    const y = clamp(Math.round(CENTER_Y + oy - size / 2), 0, CLUSTER_H - size);
+    const ox = c.offsetX === undefined ? 0 : (Number(c.offsetX) || 0);
+    const oy = c.offsetY === undefined ? DEFAULT_OFFSET_Y : (Number(c.offsetY) || 0);
+    const rawX = CENTER_X + ox - size / 2;
+    const rawY = CENTER_Y + oy - size / 2;
+    if (c.target === 'map') {
+        return {
+            x: clamp(Math.round(rawX - MAP_OFFSET_X), 0, MAP_W - size),
+            y: clamp(Math.round(rawY - MAP_OFFSET_Y), 0, MAP_H - size),
+            w: size,
+            h: size,
+        };
+    }
+    const x = clamp(Math.round(rawX), 0, CLUSTER_W - size);
+    const y = clamp(Math.round(rawY), 0, CLUSTER_H - size);
     return { x, y, w: size, h: size };
+}
+
+/**
+ * Convert a target-space rect into 1920x720 full-cluster coordinates for UI preview.
+ */
+function toPanelCoords(rect, target) {
+    if (target === 'map') {
+        return {
+            x: MAP_OFFSET_X + rect.x,
+            y: MAP_OFFSET_Y + rect.y,
+            w: rect.w,
+            h: rect.h,
+        };
+    }
+    return rect;
 }
 
 /**
@@ -149,8 +180,12 @@ class ClusterGearOverlay {
         this.seenCondition = false;
         this.lastCondition = undefined;
         this.conditionKnown = true;
+        this.targetInfo = {};
+        this.lastTargetLog = {};
+        this.lastLayerLog = '';
         this.status = {
             conn: 'disconnected',
+            target: 'panel',
             targetState: '-',
             holder: '-',
             layerState: '-',
@@ -206,11 +241,27 @@ class ClusterGearOverlay {
         cr.on('disconnected', () => {
             this.status.conn = 'reconnecting';
             this.status.layerState = '-';
+            this.log.warn('cluster-render disconnected; will reconnect');
         });
-        cr.on('target', (target, state, holder, reason) => {
-            if (target === 'panel') {
-                this.status.targetState = state || '-';
-                this.status.holder = holder || '-';
+        cr.on('target', (target, state, holder, reason, guideDisabled) => {
+            const info = {
+                state: state || '-',
+                holder: holder || '-',
+                reason: reason || '',
+                guideDisabled: !!guideDisabled,
+            };
+            this.targetInfo[target] = info;
+            const logSig = [info.state, info.holder, info.guideDisabled ? 1 : 0, info.reason].join('|');
+            if (this.lastTargetLog[target] !== logSig) {
+                this.lastTargetLog[target] = logSig;
+                this.log.info('cluster-render target[' + target + ']: state=' + info.state +
+                    ' holder=' + info.holder +
+                    (info.guideDisabled ? ' guide_disabled=1' : '') +
+                    (info.reason ? ' reason=' + info.reason : ''));
+            }
+            if (target === this.status.target) {
+                this.status.targetState = info.state;
+                this.status.holder = info.holder;
                 if (reason) this.status.reason = reason;
             }
         });
@@ -218,7 +269,20 @@ class ClusterGearOverlay {
             if (ref === this.layerRef) {
                 this.status.layerState = state || '-';
                 if (reason) this.status.reason = reason;
+                const sig = (state || '-') + '|' + (reason || '');
+                if (sig !== this.lastLayerLog) {
+                    this.lastLayerLog = sig;
+                    this.log.info('cluster-render layer #' + ref + ' [' + this.status.target + ']: state=' +
+                        this.status.layerState + (reason ? ' reason=' + reason : ''));
+                }
             }
+        });
+        cr.on('budget', (capKb, maxKb, reason) => {
+            this.log.info('cluster-render budget: cap=' + capKb + 'KB max=' + maxKb + 'KB' +
+                (reason ? ' reason=' + reason : ''));
+        });
+        cr.on('status', (text) => {
+            this.log.info('cluster-render status: ' + text);
         });
         cr.on('refused', (op, ref, reason) => {
             this.status.reason = op + ': ' + (reason || 'refused');
@@ -230,15 +294,25 @@ class ClusterGearOverlay {
     _dropLayer() {
         if (this.cr && this.layerRef) {
             try { this.cr.drop(this.layerRef); } catch (e) {}
+            this.log.info('cluster-render drop layer #' + this.layerRef);
             this.layerRef = 0;
             this.layerSpecKey = '';
             this.lastDrawKey = '';
+            this.lastLayerLog = '';
             this.status.layerState = 'dropped';
         }
     }
 
     update(data, cfg) {
-        const rect = computeRect(cfg);
+        const target = cfg.target === 'map' ? 'map' : 'panel';
+        const targetChanged = target !== this.status.target;
+        this.status.target = target;
+        if (targetChanged) {
+            const info = this.targetInfo[target];
+            this.status.targetState = info ? info.state : '-';
+            this.status.holder = info ? info.holder : '-';
+        }
+        const rect = computeRect(Object.assign({}, cfg, { target }));
         this.status.rect = rect;
 
         if (!cfg.overlayEnabled || this.stoppedByPanic || this.shouldDrop()) {
@@ -270,11 +344,11 @@ class ClusterGearOverlay {
         }
 
         const klass = cfg.layerClass === 'content' ? 'content' : 'overlay';
-        const specKey = [rect.x, rect.y, rect.w, rect.h, klass].join(':');
+        const specKey = [target, rect.x, rect.y, rect.w, rect.h, klass].join(':');
         if (specKey !== this.layerSpecKey) {
             this._dropLayer();
             this.layerRef = this.cr.image({
-                target: 'panel',
+                target,
                 klass,
                 z: 20,
                 x: rect.x,
@@ -287,7 +361,8 @@ class ClusterGearOverlay {
             });
             this.layerSpecKey = specKey;
             this.lastDrawKey = '';
-            this.log.info('overlay layer #' + this.layerRef + ' ' + klass + ' at ' + rect.x + ',' + rect.y + ' ' + rect.w + 'x' + rect.h);
+            this.log.info('overlay layer #' + this.layerRef + ' target=' + target + ' class=' + klass +
+                ' at ' + rect.x + ',' + rect.y + ' ' + rect.w + 'x' + rect.h);
         }
 
         const drawKey = [specKey, disp.label, disp.sub, disp.hot, disp.shiftWarn, cfg.bgStyle, cfg.colorScheme].join('|');
@@ -315,7 +390,12 @@ module.exports = {
     CLUSTER_H,
     CENTER_X,
     CENTER_Y,
+    MAP_OFFSET_X,
+    MAP_OFFSET_Y,
+    MAP_W,
+    MAP_H,
     computeRect,
+    toPanelCoords,
     formatGearDisplay,
     drawGearBadge,
     renderGearCanvas,

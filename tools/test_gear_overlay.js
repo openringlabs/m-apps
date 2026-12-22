@@ -6,6 +6,7 @@ const { Recorder } = require('../kit/runtime/record');
 const G = require('../kit/runtime/gauges');
 const {
     computeRect,
+    toPanelCoords,
     formatGearDisplay,
     drawGearBadge,
     renderGearCanvas,
@@ -125,9 +126,57 @@ function testRecorderLayerBlit() {
     assert.ok(rec.layersUsed && rec.layersUsed.has(badgeLayer.layerId), 'Expected Recorder.blit to accept G.layer badge');
 }
 
+function testMapTargetAndLogs() {
+    const mapRect = computeRect({ target: 'map' });
+    assert.deepStrictEqual(mapRect, { x: 474, y: 0, w: 140, h: 140 });
+    assert.deepStrictEqual(toPanelCoords(mapRect, 'map'), { x: 890, y: 120, w: 140, h: 140 });
+
+    const mapClamped = computeRect({ target: 'map', offsetX: 5000, offsetY: 5000, scalePct: '100' });
+    assert.deepStrictEqual(mapClamped, { x: 948, y: 340, w: 140, h: 140 });
+
+    const calls = { images: [], drops: [] };
+    const logs = [];
+    class MockCR extends EventEmitter {
+        constructor() { super(); this.backend = 'id7'; this.targets = 'panel,map'; this.next = 1; }
+        connect() {
+            this.emit('ready');
+            this.emit('target', 'panel', 'active', 'gear_overlay', '', 0);
+            this.emit('target', 'map', 'idle', '-', '', 0);
+        }
+        image(opts) { const r = this.next++; calls.images.push({ ref: r, opts }); return r; }
+        set() {}
+        pixels() { return true; }
+        drop(ref) { calls.drops.push(ref); }
+        close() {}
+    }
+    const log = {
+        info(m) { logs.push('I:' + m); },
+        warn(m) { logs.push('W:' + m); },
+        error(m) { logs.push('E:' + m); },
+    };
+    const ov = new ClusterGearOverlay({ ClusterRender: MockCR, Canvas, withAlpha, log });
+    ov.update({ stage: 'D', gear: 4, speed: 60, rpm: 2500 }, { overlayEnabled: true, target: 'panel', layerClass: 'overlay' });
+    assert.strictEqual(calls.images[0].opts.target, 'panel');
+
+    ov.cr.emit('layer', 1, 'shown', '');
+    ov.cr.emit('budget', 120, 4096, 'ok');
+    ov.cr.emit('status', 'slot=0x203');
+
+    // Switch live from panel -> map
+    ov.update({ stage: 'D', gear: 4, speed: 60, rpm: 2500 }, { overlayEnabled: true, target: 'map', layerClass: 'overlay' });
+    assert.deepStrictEqual(calls.drops, [1]);
+    assert.strictEqual(calls.images[1].opts.target, 'map');
+    assert.strictEqual(calls.images[1].opts.x, 474);
+    assert.strictEqual(calls.images[1].opts.y, 0);
+    assert.ok(logs.some((l) => l.indexOf('target[map]:') >= 0));
+    assert.ok(logs.some((l) => l.indexOf('cluster-render status: slot=0x203') >= 0));
+    assert.ok(logs.some((l) => l.indexOf('target=map') >= 0));
+}
+
 testComputeRect();
 testFormatGearDisplay();
 testRenderCanvasPixels();
 testOverlayStateMachine();
 testRecorderLayerBlit();
+testMapTargetAndLogs();
 console.log('PASS: gear_overlay unit tests');
