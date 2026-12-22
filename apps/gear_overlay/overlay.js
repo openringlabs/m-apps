@@ -329,6 +329,9 @@ class ClusterGearOverlay {
         }
 
         const disp = formatGearDisplay(data, cfg);
+        if (!this.seenCondition) {
+            this.status.guard = 'active';
+        }
         this._ensureClient();
 
         if (!disp.visible) {
